@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>少儿编程学员管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#4f46e5;--primary-light:#6366f1;--bg:#f0f2f5;--card:#fff;--text:#1f2937;--text-light:#6b7280;--border:#e5e7eb;--success:#10b981;--danger:#ef4444;--warn:#f59e0b;--radius:10px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.header{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;padding:20px 30px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 12px rgba(79,70,229,.3)}
+.header h1{font-size:22px;font-weight:700}
+.header .icon{font-size:28px}
+.tabs{display:flex;background:var(--card);border-bottom:2px solid var(--border);padding:0 20px;overflow-x:auto;position:sticky;top:0;z-index:10;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.tab{padding:14px 22px;cursor:pointer;font-size:14px;font-weight:500;color:var(--text-light);border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;user-select:none}
+.tab:hover{color:var(--primary)}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.container{max-width:1100px;margin:0 auto;padding:24px 20px}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--card);border-radius:var(--radius);padding:24px;margin-bottom:20px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.card h2{font-size:18px;margin-bottom:16px;color:var(--primary);display:flex;align-items:center;gap:8px}
+.card h3{font-size:15px;margin:14px 0 10px;color:var(--text)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px}
+.field label{font-size:12px;color:var(--text-light);font-weight:500}
+.field input,.field select{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;outline:none;transition:border .2s}
+.field input:focus,.field select:focus{border-color:var(--primary)}
+.btn{padding:8px 20px;border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-light)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{opacity:.9}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{opacity:.9}
+.btn-warn{background:var(--warn);color:#fff}
+.btn-warn:hover{opacity:.9}
+.btn-sm{padding:4px 12px;font-size:12px}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#f8f9fb;padding:10px 12px;text-align:left;font-weight:600;color:var(--text-light);font-size:12px;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border)}
+tr:hover td{background:#f8f9fb}
+.actions{display:flex;gap:6px}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge-scratch{background:#fef3c7;color:#92400e}
+.badge-python{background:#dbeafe;color:#1e40af}
+.badge-robot{background:#d1fae5;color:#065f46}
+.badge-other{background:#f3e8ff;color:#6b21a8}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.4);z-index:100;display:flex;align-items:center;justify-content:center}
+.modal{background:var(--card);border-radius:var(--radius);padding:28px;width:90%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.modal h3{margin-bottom:18px;font-size:17px;color:var(--primary)}
+.modal .field{margin-bottom:12px}
+.modal .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.toast{position:fixed;top:20px;right:20px;padding:12px 24px;border-radius:8px;color:#fff;font-size:14px;z-index:200;animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.15)}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+@keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.stat-card{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;border-radius:var(--radius);padding:20px;display:flex;flex-direction:column;gap:6px}
+.stat-card .stat-label{font-size:13px;opacity:.85}
+.stat-card .stat-value{font-size:28px;font-weight:700}
+.empty{text-align:center;padding:40px 20px;color:var(--text-light);font-size:14px}
+.checkbox-group{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}
+.checkbox-group label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;padding:4px 10px;border:1px solid var(--border);border-radius:6px;transition:all .2s}
+.checkbox-group label:has(input:checked){background:#eef2ff;border-color:var(--primary);color:var(--primary)}
+.checkbox-group input{accent-color:var(--primary)}
+.rate-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:4px}
+.rate-fill{height:100%;background:var(--success);border-radius:4px;transition:width .3s}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="icon">🎓</span>
+  <h1>少儿编程学员管理系统</h1>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="students">👦 学员档案</div>
+  <div class="tab" data-tab="classes">🏫 班级管理</div>
+  <div class="tab" data-tab="assign">📋 分班记录</div>
+  <div class="tab" data-tab="checkin">✅ 上课签到</div>
+  <div class="tab" data-tab="attendance">📊 出勤统计</div>
+</div>
+
+<div class="container">
+
+<div class="panel active" id="panel-students">
+  <div class="card">
+    <h2>➕ 新增学员</h2>
+    <div class="row">
+      <div class="field"><label>姓名</label><input id="s-name" placeholder="学员姓名"></div>
+      <div class="field"><label>家长手机</label><input id="s-phone" placeholder="手机号码"></div>
+      <div class="field"><label>年龄</label><input id="s-age" type="number" min="3" max="18" placeholder="年龄"></div>
+      <div class="field"><label>报名课程</label>
+        <select id="s-course"><option value="Scratch">Scratch</option><option value="Python">Python</option><option value="机器人">机器人</option><option value="其他">其他</option></select>
+      </div>
+      <button class="btn btn-primary" onclick="createStudent()">添加</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>📋 学员列表</h2>
+    <table><thead><tr><th>ID</th><th>姓名</th><th>家长手机</th><th>年龄</th><th>课程</th><th>操作</th></tr></thead><tbody id="students-tbody"></tbody></table>
+    <div class="empty" id="students-empty" style="display:none">暂无学员数据</div>
+  </div>
+</div>
+
+<div class="panel" id="panel-classes">
+  <div class="card">
+    <h2>➕ 新增班级</h2>
+    <div class="row">
+      <div class="field"><label>班级名称</label><input id="c-name" placeholder="如：Scratch启蒙A班"></div>
+      <div class="field"><label>课程类型</label>
+        <select id="c-type"><option value="Scratch">Scratch</option><option value="Python">Python</option><option value="机器人">机器人</option><option value="其他">其他</option></select>
+      </div>
+      <div class="field"><label>授课教师</label><input id="c-teacher" placeholder="教师姓名"></div>
+      <div class="field"><label>最大人数</label><input id="c-max" type="number" min="1" placeholder="上限"></div>
+      <div class="field"><label>上课时间</label><input id="c-schedule" placeholder="如：周六 09:00-10:30"></div>
+      <button class="btn btn-primary" onclick="createClass()">添加</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>📋 班级列表</h2>
+    <table><thead><tr><th>ID</th><th>班级名</th><th>课程</th><th>教师</th><th>人数/上限</th><th>上课时间</th><th>操作</th></tr></thead><tbody id="classes-tbody"></tbody></table>
+    <div class="empty" id="classes-empty" style="display:none">暂无班级数据</div>
+  </div>
+</div>
+
+<div class="panel" id="panel-assign">
+  <div class="card">
+    <h2>📋 分班操作</h2>
+    <div class="row">
+      <div class="field"><label>选择学员</label><select id="a-student"><option value="">-- 请选择 --</option></select></div>
+      <div class="field"><label>选择班级</label><select id="a-class"><option value="">-- 请选择 --</option></div>
+      <button class="btn btn-success" onclick="assignStudent()">加入班级</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>📋 按班级查看分班情况</h2>
+    <div class="row" style="margin-bottom:14px">
+      <div class="field"><label>选择班级</label><select id="a-view-class" onchange="loadClassStudents()"><option value="">-- 请选择 --</option></select></div>
+    </div>
+    <table><thead><tr><th>ID</th><th>姓名</th><th>家长手机</th><th>年龄</th><th>课程</th><th>操作</th></tr></thead><tbody id="class-students-tbody"></tbody></table>
+    <div class="empty" id="class-students-empty" style="display:none">该班级暂无学员</div>
+  </div>
+</div>
+
+<div class="panel" id="panel-checkin">
+  <div class="card">
+    <h2>✅ 课堂签到</h2>
+    <div class="row" style="margin-bottom:14px">
+      <div class="field"><label>选择班级</label><select id="ck-class" onchange="loadCheckinStudents()"><option value="">-- 请选择 --</option></select></div>
+      <div class="field"><label>上课日期</label><input id="ck-date" type="date"></div>
+      <button class="btn btn-success" onclick="submitCheckin()">提交签到</button>
+    </div>
+    <h3>签到学员（仅显示该班级学员）</h3>
+    <div class="checkbox-group" id="ck-students"></div>
+    <div class="empty" id="ck-students-empty" style="display:none">请先选择班级</div>
+  </div>
+  <div class="card">
+    <h2>📋 查看签到记录</h2>
+    <div class="row" style="margin-bottom:14px">
+      <div class="field"><label>选择班级</label><select id="ck-view-class"><option value="">-- 请选择 --</option></select></div>
+      <div class="field"><label>日期</label><input id="ck-view-date" type="date"></div>
+      <button class="btn btn-outline" onclick="loadCheckinRecord()">查询</button>
+    </div>
+    <table><thead><tr><th>ID</th><th>姓名</th><th>家长手机</th><th>课程</th></tr></thead><tbody id="checkin-record-tbody"></tbody></table>
+    <div class="empty" id="checkin-record-empty" style="display:none">该日期无签到记录</div>
+  </div>
+</div>
+
+<div class="panel" id="panel-attendance">
+  <div class="card">
+    <h2>📊 学员出勤率</h2>
+    <div class="row" style="margin-bottom:14px">
+      <div class="field"><label>选择学员</label><select id="at-student"><option value="">-- 请选择 --</option></select></div>
+      <div class="field"><label>选择班级</label><select id="at-class"><option value="">-- 请选择 --</option></select></div>
+      <button class="btn btn-primary" onclick="loadAttendanceRate()">查询</button>
+    </div>
+    <div id="attendance-result" style="display:none">
+      <div class="stat-grid">
+        <div class="stat-card"><span class="stat-label">签到次数</span><span class="stat-value" id="at-checkin-count">0</span></div>
+        <div class="stat-card"><span class="stat-label">班级总课次</span><span class="stat-value" id="at-total-sessions">0</span></div>
+        <div class="stat-card"><span class="stat-label">出勤率</span><span class="stat-value" id="at-rate">0%</span></div>
+      </div>
+      <div style="margin-top:14px"><span style="font-size:13px;color:var(--text-light)">出勤率</span><div class="rate-bar"><div class="rate-fill" id="at-rate-bar" style="width:0%"></div></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>📊 本月各班级出勤人次</h2>
+    <div class="row" style="margin-bottom:14px">
+      <div class="field"><label>月份</label><input id="ms-month" type="month"></div>
+      <button class="btn btn-primary" onclick="loadMonthlyStats()">查询</button>
+    </div>
+    <div class="stat-grid" id="monthly-stats-grid"></div>
+    <table><thead><tr><th>班级</th><th>出勤人次</th></tr></thead><tbody id="monthly-stats-tbody"></tbody></table>
+    <div class="empty" id="monthly-stats-empty" style="display:none">该月暂无统计数据</div>
+  </div>
+</div>
+
+</div>
+
+<div id="modal-container"></div>
+<div id="toast-container"></div>
+
+<script>
+var API = '/api';
+
+function toast(msg, type) {
+  type = type || 'success';
+  var el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(function(){ el.remove(); }, 3000);
+}
+
+function api(method, path, body) {
+  var opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  return fetch(API + path, opts).then(function(r) {
+    return r.json().then(function(d) {
+      if (!r.ok) throw new Error(d.error || '请求失败');
+      return d;
+    });
+  });
+}
+
+function courseBadge(c) {
+  var m = { 'Scratch': 'scratch', 'Python': 'python', '机器人': 'robot', '其他': 'other' };
+  return '<span class="badge badge-' + (m[c] || 'other') + '">' + c + '</span>';
+}
+
+function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// Tabs
+document.querySelectorAll('.tab').forEach(function(t) {
+  t.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('active'); });
+    document.querySelectorAll('.panel').forEach(function(x){ x.classList.remove('active'); });
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+  });
+});
+
+// ===== Students =====
+function loadStudents() {
+  api('GET', '/students').then(function(list) {
+    var tbody = document.getElementById('students-tbody');
+    var empty = document.getElementById('students-empty');
+    if (!list.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    tbody.innerHTML = list.map(function(s) {
+      return '<tr><td>' + s.id + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.parent_phone) + '</td><td>' + s.age + '</td><td>' + courseBadge(s.course) + '</td><td class="actions"><button class="btn btn-outline btn-sm" onclick="editStudent(' + s.id + ')">编辑</button><button class="btn btn-danger btn-sm" onclick="deleteStudent(' + s.id + ')">删除</button></td></tr>';
+    }).join('');
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function createStudent() {
+  var name = document.getElementById('s-name').value.trim();
+  var phone = document.getElementById('s-phone').value.trim();
+  var age = parseInt(document.getElementById('s-age').value);
+  var course = document.getElementById('s-course').value;
+  if (!name || !phone || !age) { toast('请填写完整信息', 'error'); return; }
+  api('POST', '/students', { name: name, parent_phone: phone, age: age, course: course }).then(function() {
+    toast('学员添加成功');
+    document.getElementById('s-name').value = '';
+    document.getElementById('s-phone').value = '';
+    document.getElementById('s-age').value = '';
+    loadStudents();
+    loadSelects();
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function editStudent(id) {
+  api('GET', '/students').then(function(list) {
+    var s = list.find(function(x){ return x.id === id; });
+    if (!s) return;
+    showEditModal('编辑学员', [
+      { id: 'm-name', label: '姓名', value: s.name },
+      { id: 'm-phone', label: '家长手机', value: s.parent_phone },
+      { id: 'm-age', label: '年龄', value: s.age, type: 'number' },
+      { id: 'm-course', label: '课程', value: s.course, type: 'select', options: ['Scratch','Python','机器人','其他'] }
+    ], function() {
+      var name = document.getElementById('m-name').value.trim();
+      var phone = document.getElementById('m-phone').value.trim();
+      var age = parseInt(document.getElementById('m-age').value);
+      var course = document.getElementById('m-course').value;
+      if (!name || !phone || !age) { toast('请填写完整信息', 'error'); return; }
+      api('PUT', '/students/' + id, { name: name, parent_phone: phone, age: age, course: course }).then(function() {
+        toast('修改成功');
+        closeModal();
+        loadStudents();
+        loadSelects();
+      }).catch(function(e){ toast(e.message, 'error'); });
+    });
+  });
+}
+
+function deleteStudent(id) {
+  if (!confirm('确认删除该学员？')) return;
+  api('DELETE', '/students/' + id).then(function() {
+    toast('已删除');
+    loadStudents();
+    loadSelects();
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+// ===== Classes =====
+function loadClasses() {
+  api('GET', '/classes').then(function(list) {
+    var tbody = document.getElementById('classes-tbody');
+    var empty = document.getElementById('classes-empty');
+    if (!list.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    tbody.innerHTML = list.map(function(c) {
+      return '<tr><td>' + c.id + '</td><td>' + esc(c.name) + '</td><td>' + courseBadge(c.course_type) + '</td><td>' + esc(c.teacher) + '</td><td>' + c.max_students + '</td><td>' + esc(c.schedule) + '</td><td class="actions"><button class="btn btn-outline btn-sm" onclick="editClass(' + c.id + ')">编辑</button><button class="btn btn-danger btn-sm" onclick="deleteClass(' + c.id + ')">删除</button></td></tr>';
+    }).join('');
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function createClass() {
+  var name = document.getElementById('c-name').value.trim();
+  var type = document.getElementById('c-type').value;
+  var teacher = document.getElementById('c-teacher').value.trim();
+  var max = parseInt(document.getElementById('c-max').value);
+  var schedule = document.getElementById('c-schedule').value.trim();
+  if (!name || !teacher || !max || !schedule) { toast('请填写完整信息', 'error'); return; }
+  api('POST', '/classes', { name: name, course_type: type, teacher: teacher, max_students: max, schedule: schedule }).then(function() {
+    toast('班级添加成功');
+    document.getElementById('c-name').value = '';
+    document.getElementById('c-teacher').value = '';
+    document.getElementById('c-max').value = '';
+    document.getElementById('c-schedule').value = '';
+    loadClasses();
+    loadSelects();
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function editClass(id) {
+  api('GET', '/classes').then(function(list) {
+    var c = list.find(function(x){ return x.id === id; });
+    if (!c) return;
+    showEditModal('编辑班级', [
+      { id: 'm-name', label: '班级名称', value: c.name },
+      { id: 'm-type', label: '课程类型', value: c.course_type, type: 'select', options: ['Scratch','Python','机器人','其他'] },
+      { id: 'm-teacher', label: '授课教师', value: c.teacher },
+      { id: 'm-max', label: '最大人数', value: c.max_students, type: 'number' },
+      { id: 'm-schedule', label: '上课时间', value: c.schedule }
+    ], function() {
+      var name = document.getElementById('m-name').value.trim();
+      var type = document.getElementById('m-type').value;
+      var teacher = document.getElementById('m-teacher').value.trim();
+      var max = parseInt(document.getElementById('m-max').value);
+      var schedule = document.getElementById('m-schedule').value.trim();
+      if (!name || !teacher || !max || !schedule) { toast('请填写完整信息', 'error'); return; }
+      api('PUT', '/classes/' + id, { name: name, course_type: type, teacher: teacher, max_students: max, schedule: schedule }).then(function() {
+        toast('修改成功');
+        closeModal();
+        loadClasses();
+        loadSelects();
+      }).catch(function(e){ toast(e.message, 'error'); });
+    });
+  });
+}
+
+function deleteClass(id) {
+  if (!confirm('确认删除该班级？分班记录和签到记录也将删除！')) return;
+  api('DELETE', '/classes/' + id).then(function() {
+    toast('已删除');
+    loadClasses();
+    loadSelects();
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+// ===== Assign =====
+function assignStudent() {
+  var sid = parseInt(document.getElementById('a-student').value);
+  var cid = parseInt(document.getElementById('a-class').value);
+  if (!sid || !cid) { toast('请选择学员和班级', 'error'); return; }
+  api('POST', '/class-students', { student_id: sid, class_id: cid }).then(function(d) {
+    toast(d.message);
+    loadClassStudents();
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function loadClassStudents() {
+  var cid = document.getElementById('a-view-class').value;
+  var tbody = document.getElementById('class-students-tbody');
+  var empty = document.getElementById('class-students-empty');
+  if (!cid) { tbody.innerHTML = ''; empty.style.display = 'none'; return; }
+  api('GET', '/class-students?class_id=' + cid).then(function(list) {
+    if (!list.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    tbody.innerHTML = list.map(function(s) {
+      return '<tr><td>' + s.id + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.parent_phone) + '</td><td>' + s.age + '</td><td>' + courseBadge(s.course) + '</td><td><button class="btn btn-danger btn-sm" onclick="removeClassStudent(' + s.id + ',' + cid + ')">移除</button></td></tr>';
+    }).join('');
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function removeClassStudent(sid, cid) {
+  if (!confirm('确认将该学员移出班级？')) return;
+  api('DELETE', '/class-students', { student_id: sid, class_id: cid }).then(function() {
+    toast('已移除');
+    loadClassStudents();
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+// ===== Checkin =====
+function loadCheckinStudents() {
+  var cid = document.getElementById('ck-class').value;
+  var container = document.getElementById('ck-students');
+  var empty = document.getElementById('ck-students-empty');
+  container.innerHTML = '';
+  empty.style.display = 'none';
+  if (!cid) { empty.style.display = ''; return; }
+  api('GET', '/class-students?class_id=' + cid).then(function(list) {
+    if (!list.length) { empty.style.display = ''; return; }
+    container.innerHTML = list.map(function(s) {
+      return '<label><input type="checkbox" value="' + s.id + '"> ' + esc(s.name) + '</label>';
+    }).join('');
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function submitCheckin() {
+  var cid = parseInt(document.getElementById('ck-class').value);
+  var date = document.getElementById('ck-date').value;
+  if (!cid || !date) { toast('请选择班级和日期', 'error'); return; }
+  var checked = [];
+  document.querySelectorAll('#ck-students input[type=checkbox]:checked').forEach(function(cb) {
+    checked.push(parseInt(cb.value));
+  });
+  if (!checked.length) { toast('请选择要签到的学员', 'error'); return; }
+  api('POST', '/checkins', { class_id: cid, date: date, student_ids: checked }).then(function(d) {
+    toast(d.message);
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function loadCheckinRecord() {
+  var cid = document.getElementById('ck-view-class').value;
+  var date = document.getElementById('ck-view-date').value;
+  var tbody = document.getElementById('checkin-record-tbody');
+  var empty = document.getElementById('checkin-record-empty');
+  if (!cid || !date) { toast('请选择班级和日期', 'error'); return; }
+  api('GET', '/checkins?class_id=' + cid + '&date=' + date).then(function(list) {
+    if (!list.length) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    tbody.innerHTML = list.map(function(s) {
+      return '<tr><td>' + s.id + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.parent_phone) + '</td><td>' + courseBadge(s.course) + '</td></tr>';
+    }).join('');
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+// ===== Attendance =====
+function loadAttendanceRate() {
+  var sid = document.getElementById('at-student').value;
+  var cid = document.getElementById('at-class').value;
+  if (!sid || !cid) { toast('请选择学员和班级', 'error'); return; }
+  api('GET', '/attendance-rate?student_id=' + sid + '&class_id=' + cid).then(function(d) {
+    document.getElementById('attendance-result').style.display = '';
+    document.getElementById('at-checkin-count').textContent = d.checkin_count;
+    document.getElementById('at-total-sessions').textContent = d.total_sessions;
+    document.getElementById('at-rate').textContent = d.rate + '%';
+    document.getElementById('at-rate-bar').style.width = d.rate + '%';
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+function loadMonthlyStats() {
+  var month = document.getElementById('ms-month').value;
+  if (!month) { toast('请选择月份', 'error'); return; }
+  api('GET', '/monthly-stats?month=' + month).then(function(list) {
+    var tbody = document.getElementById('monthly-stats-tbody');
+    var grid = document.getElementById('monthly-stats-grid');
+    var empty = document.getElementById('monthly-stats-empty');
+    if (!list.length) { tbody.innerHTML = ''; grid.innerHTML = ''; empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    var maxVal = Math.max.apply(null, list.map(function(s){ return s.checkins; })) || 1;
+    grid.innerHTML = list.map(function(s) {
+      return '<div class="stat-card"><span class="stat-label">' + esc(s.class_name) + '</span><span class="stat-value">' + s.checkins + '</span><span class="stat-label">出勤人次</span></div>';
+    }).join('');
+    tbody.innerHTML = list.map(function(s) {
+      return '<tr><td>' + esc(s.class_name) + '</td><td>' + s.checkins + '</td></tr>';
+    }).join('');
+  }).catch(function(e){ toast(e.message, 'error'); });
+}
+
+// ===== Selects =====
+function loadSelects() {
+  api('GET', '/students').then(function(list) {
+    var opts = '<option value="">-- 请选择 --</option>' + list.map(function(s) {
+      return '<option value="' + s.id + '">' + esc(s.name) + ' (ID:' + s.id + ')</option>';
+    }).join('');
+    document.getElementById('a-student').innerHTML = opts;
+    document.getElementById('at-student').innerHTML = opts;
+  });
+  api('GET', '/classes').then(function(list) {
+    var opts = '<option value="">-- 请选择 --</option>' + list.map(function(c) {
+      return '<option value="' + c.id + '">' + esc(c.name) + '</option>';
+    }).join('');
+    document.getElementById('a-class').innerHTML = opts;
+    document.getElementById('a-view-class').innerHTML = opts;
+    document.getElementById('ck-class').innerHTML = opts;
+    document.getElementById('ck-view-class').innerHTML = opts;
+    document.getElementById('at-class').innerHTML = opts;
+  });
+}
+
+// ===== Modal =====
+function showEditModal(title, fields, onSave) {
+  var html = '<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><h3>' + esc(title) + '</h3>';
+  fields.forEach(function(f) {
+    html += '<div class="field"><label>' + esc(f.label) + '</label>';
+    if (f.type === 'select') {
+      html += '<select id="' + f.id + '">' + f.options.map(function(o) {
+        return '<option value="' + o + '"' + (o === f.value ? ' selected' : '') + '>' + o + '</option>';
+      }).join('') + '</select>';
+    } else {
+      html += '<input id="' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(String(f.value)) + '">';
+    }
+    html += '</div>';
+  });
+  html += '<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" id="modal-save">保存</button></div></div></div>';
+  document.getElementById('modal-container').innerHTML = html;
+  document.getElementById('modal-save').addEventListener('click', onSave);
+}
+
+function closeModal() {
+  document.getElementById('modal-container').innerHTML = '';
+}
+
+// ===== Init =====
+(function init() {
+  var today = new Date();
+  var y = today.getFullYear();
+  var m = String(today.getMonth() + 1).padStart(2, '0');
+  var d = String(today.getDate()).padStart(2, '0');
+  document.getElementById('ck-date').value = y + '-' + m + '-' + d;
+  document.getElementById('ck-view-date').value = y + '-' + m + '-' + d;
+  document.getElementById('ms-month').value = y + '-' + m;
+  loadStudents();
+  loadClasses();
+  loadSelects();
+})();
+</script>
+</body>
+</html>
